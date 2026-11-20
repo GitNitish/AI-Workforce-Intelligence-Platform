@@ -686,3 +686,181 @@
 .projects-assigned-header {
   align-items: center;
 }
+
+/* Sprint 10.3.2 — Projects page refinement */
+.projects-page {
+  color: var(--color-text-primary, #172b4d);
+}
+
+.projects-page-header h2 {
+  color: var(--color-primary, #172b4d);
+  font-size: 28px;
+  letter-spacing: -0.45px;
+}
+
+.projects-page-header p {
+  color: var(--color-text-secondary, #64748b);
+  font-size: 14px;
+}
+
+.projects-eyebrow,
+.projects-card-eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.55px;
+}
+
+.projects-snapshot-badge {
+  flex-shrink: 0;
+  margin-top: 3px;
+  padding: 8px 12px;
+  border: 1px solid #dbeafe;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.projects-kpi-grid {
+  gap: 14px;
+}
+
+.projects-kpi-card {
+  min-height: 108px;
+  padding: 18px;
+  border-color: var(--color-border, #e2e8f0);
+  border-radius: 12px;
+}
+
+.projects-kpi-card span {
+  font-size: 11px;
+  letter-spacing: 0.2px;
+}
+
+.projects-kpi-card strong {
+  font-size: 25px;
+}
+
+.projects-kpi-card small {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.projects-workspace {
+  gap: 18px;
+}
+
+.projects-portfolio-card,
+.projects-detail-card {
+  border-color: var(--color-border, #e2e8f0);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgb(15 23 42 / 3%);
+}
+
+.projects-card-header h3,
+.projects-detail-header h3 {
+  font-size: 18px;
+}
+
+.projects-card-header p,
+.projects-detail-header p,
+.projects-detail-caption {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.projects-selector label {
+  font-size: 12px;
+}
+
+.projects-selector select {
+  min-height: 40px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.projects-table-wrapper {
+  overflow-x: auto;
+}
+
+.projects-table {
+  min-width: 720px;
+}
+
+.projects-table th {
+  padding: 13px 10px;
+  color: #64748b;
+  font-size: 11px;
+  letter-spacing: 0.25px;
+}
+
+.projects-table td {
+  padding: 14px 10px;
+  color: #475569;
+  font-size: 13px;
+}
+
+.projects-table tbody tr:focus-visible {
+  outline: 2px solid var(--color-accent, #2563eb);
+  outline-offset: -2px;
+}
+
+.projects-name-cell strong {
+  font-size: 13px;
+}
+
+.projects-name-cell small {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.project-status,
+.project-priority {
+  padding: 6px 9px;
+  font-size: 11px;
+}
+
+.projects-detail-metrics span {
+  font-size: 11px;
+}
+
+.projects-detail-metrics strong {
+  font-size: 14px;
+}
+
+.projects-detail-section h4 {
+  font-size: 15px;
+}
+
+.projects-description {
+  color: #475569;
+  font-size: 13px;
+}
+
+.projects-assigned-count {
+  font-size: 10px;
+}
+
+.projects-employee-row strong {
+  font-size: 13px;
+}
+
+.projects-employee-row small {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.projects-employee-utilization > strong {
+  font-size: 12px;
+}
+
+.projects-message,
+.projects-inline-error {
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .projects-snapshot-badge {
+    margin-top: 0;
+  }
+}

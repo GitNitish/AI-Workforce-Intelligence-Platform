@@ -4,7 +4,6 @@ import type {
   FormEvent,
 } from 'react'
 
-import './EmployeeImportPage.css'
 import { uploadEmployeeImport } from '../services/employees'
 
 function EmployeeImportPage() {
@@ -88,7 +87,7 @@ function EmployeeImportPage() {
           ADMINISTRATION
         </span>
 
-        <h2>Employee Import</h2>
+        <h1>Employee Import</h1>
 
         <p>
           Import workforce employee records

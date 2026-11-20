@@ -118,173 +118,6 @@ function WorkforceOutlookPage() {
 
   return (
     <section className="analytics-page workforce-outlook-page">
-      <style>
-        {`
-          .workforce-outlook-page .workforce-outlook-summary {
-            margin-top: 28px;
-          }
-
-          .workforce-outlook-page .workforce-outlook-table-wrapper {
-            width: 100%;
-            overflow-x: auto;
-          }
-
-          .workforce-outlook-page .workforce-outlook-table {
-            width: 100%;
-            border-collapse: collapse;
-            table-layout: fixed;
-          }
-
-          .workforce-outlook-page .workforce-outlook-table th {
-            padding: 13px 14px;
-            text-align: left;
-            border-bottom: 1px solid #e2e8f0;
-            background: #f8fafc;
-            color: #64748b;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-          }
-
-          .workforce-outlook-page .workforce-outlook-table td {
-            padding: 16px 14px;
-            border-bottom: 1px solid #edf2f7;
-            vertical-align: middle;
-          }
-
-          .workforce-outlook-page .workforce-outlook-table tbody tr:last-child td {
-            border-bottom: none;
-          }
-
-          .workforce-outlook-page .workforce-outlook-table tbody tr:hover {
-            background: #fafcff;
-          }
-
-          .workforce-outlook-page .outlook-month {
-            font-weight: 700;
-            color: #0f172a;
-            white-space: nowrap;
-          }
-
-          .workforce-outlook-page .outlook-capacity-cell {
-            min-width: 190px;
-          }
-
-          .workforce-outlook-page .outlook-capacity-value {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 7px;
-          }
-
-          .workforce-outlook-page .outlook-capacity-value strong {
-            color: #0f172a;
-            font-size: 14px;
-          }
-
-          .workforce-outlook-page .outlook-capacity-track {
-            width: 100%;
-            height: 7px;
-            overflow: hidden;
-            border-radius: 999px;
-            background: #e9eef5;
-          }
-
-          .workforce-outlook-page .outlook-capacity-fill {
-            height: 100%;
-            border-radius: inherit;
-          }
-
-          .workforce-outlook-page .outlook-capacity-fill.committed {
-            background: #2563eb;
-          }
-
-          .workforce-outlook-page .outlook-capacity-fill.available {
-            background: #94a3b8;
-          }
-
-          .workforce-outlook-page .outlook-number {
-            color: #0f172a;
-            font-weight: 600;
-          }
-
-          .workforce-outlook-page .outlook-subtext {
-            display: block;
-            margin-top: 4px;
-            color: #64748b;
-            font-size: 12px;
-          }
-
-          .workforce-outlook-page .workforce-outlook-guide {
-            margin-top: 20px;
-          }
-
-          .workforce-outlook-page .workforce-outlook-guide-intro {
-            margin-bottom: 18px;
-          }
-
-          .workforce-outlook-page .workforce-outlook-guide-grid {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 14px;
-          }
-
-          .workforce-outlook-page .workforce-outlook-guide-item {
-            padding: 16px;
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            background: #f8fafc;
-          }
-
-          .workforce-outlook-page .workforce-outlook-guide-item strong {
-            display: block;
-            margin-bottom: 7px;
-            color: #0f172a;
-            font-size: 13px;
-          }
-
-          .workforce-outlook-page .workforce-outlook-guide-item p {
-            margin: 0;
-            color: #64748b;
-            font-size: 12px;
-            line-height: 1.55;
-          }
-
-          .workforce-outlook-page .workforce-outlook-basis {
-            margin-top: 16px;
-            padding: 13px 15px;
-            border-left: 3px solid #2563eb;
-            border-radius: 6px;
-            background: #f8fafc;
-            color: #475569;
-            font-size: 12px;
-            line-height: 1.55;
-          }
-
-          .workforce-outlook-page .workforce-outlook-basis strong {
-            color: #0f172a;
-          }
-
-          @media (max-width: 900px) {
-            .workforce-outlook-page .workforce-outlook-guide-grid {
-              grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-          }
-
-          @media (max-width: 640px) {
-            .workforce-outlook-page .workforce-outlook-guide-grid {
-              grid-template-columns: 1fr;
-            }
-
-            .workforce-outlook-page .workforce-outlook-table {
-              min-width: 760px;
-            }
-          }
-        `}
-      </style>
-
       <div className="analytics-detail-back">
         <Link to="/analytics">
           ← Back to Executive Analytics
@@ -295,7 +128,7 @@ function WorkforceOutlookPage() {
         <div>
           <h2>Workforce Outlook</h2>
           <p>
-            Current capacity and workforce demand across upcoming months.
+            Average monthly committed capacity and open workforce demand across the upcoming months.
           </p>
         </div>
       </div>
@@ -309,14 +142,14 @@ function WorkforceOutlookPage() {
         </div>
 
         <div className="analytics-detail-card">
-          <span>Total Capacity</span>
+          <span>Total Workforce Capacity</span>
           <strong>
             {workforceOutlook.totalCapacity.toFixed(1)}%
           </strong>
         </div>
 
         <div className="analytics-detail-card">
-          <span>Current Committed</span>
+          <span>Current Month Average Committed</span>
           <strong>
             {currentMonth
               ? formatPercentage(
@@ -327,7 +160,7 @@ function WorkforceOutlookPage() {
         </div>
 
         <div className="analytics-detail-card">
-          <span>Current Available</span>
+          <span>Current Month Average Available</span>
           <strong>
             {currentMonth
               ? formatPercentage(
@@ -356,8 +189,7 @@ function WorkforceOutlookPage() {
         <div className="analytics-section-header">
           <h3>Monthly Workforce Outlook</h3>
           <p>
-            Current committed capacity, remaining capacity, and open
-            staffing demand for each month in the outlook period.
+            Average daily committed capacity across each calendar month, remaining workforce capacity, and open staffing demand.
           </p>
         </div>
 
@@ -374,7 +206,7 @@ function WorkforceOutlookPage() {
                 <thead>
                   <tr>
                     <th>Month</th>
-                    <th>Committed Capacity</th>
+                    <th>Average Committed Capacity</th>
                     <th>Available Capacity</th>
                     <th>Open Demand</th>
                     <th>Open Requirements</th>
@@ -482,18 +314,14 @@ function WorkforceOutlookPage() {
           <div className="workforce-outlook-guide-item">
             <strong>Committed Capacity</strong>
             <p>
-              Workforce capacity already assigned through active
-              allocations. A higher percentage means more of the
-              available workforce is already committed.
+              The average percentage of total workforce capacity assigned through active allocations across all calendar days in the month. Sequential allocations are measured on their respective days, not added together.
             </p>
           </div>
 
           <div className="workforce-outlook-guide-item">
             <strong>Available Capacity</strong>
             <p>
-              Remaining workforce capacity after current active
-              allocations. This represents capacity that is not
-              currently committed.
+The remaining percentage after subtracting average committed capacity from total workforce capacity. If committed capacity exceeds 100%, available capacity is shown as 0%.
             </p>
           </div>
 
@@ -517,10 +345,7 @@ function WorkforceOutlookPage() {
 
         <div className="workforce-outlook-basis">
           <strong>Planning basis:</strong>{' '}
-          This view provides a forward-looking planning horizon based
-          on current workforce capacity, active allocations, and known
-          staffing requirements. It is not a predictive forecast and
-          does not claim to predict future hiring or staffing outcomes.
+          Committed capacity is calculated as the average of daily active allocation totals across each calendar month, normalized against the current employee count. Total workforce capacity is represented as 100%. This is a planning view based on recorded allocations and known staffing requirements, not a predictive forecast.
         </div>
       </div>
     </section>

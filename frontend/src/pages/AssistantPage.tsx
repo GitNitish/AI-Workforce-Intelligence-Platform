@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { apiRequest } from '../services/api'
-import './AssistantPage.css'
 
 interface AssistantOption {
   id: string

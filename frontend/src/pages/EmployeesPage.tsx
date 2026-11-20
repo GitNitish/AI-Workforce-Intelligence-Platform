@@ -392,37 +392,14 @@ function EmployeesPage() {
               </p>
             </div>
 
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'flex-end',
-                gap: '12px',
-                flexWrap: 'wrap',
-              }}
-            >
+            <div className="employee-card-actions">
               <button
                 type="button"
                 onClick={() => {
                   void handleExportEmployees()
                 }}
                 disabled={exporting}
-                style={{
-                  border: '1px solid #2563eb',
-                  borderRadius: '6px',
-                  background: exporting
-                    ? '#dbeafe'
-                    : '#2563eb',
-                  color: exporting
-                    ? '#1d4ed8'
-                    : '#ffffff',
-                  cursor: exporting
-                    ? 'not-allowed'
-                    : 'pointer',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  padding: '9px 14px',
-                  whiteSpace: 'nowrap',
-                }}
+                className="employee-export-button"
               >
                 {exporting
                   ? 'Exporting...'
@@ -480,11 +457,18 @@ function EmployeesPage() {
                         ? 'selected'
                         : ''
                     }
+                    tabIndex={0}
+                    aria-selected={employee.employee_id === selectedEmployeeId}
+                    aria-label={`Select ${employee.name}, ${employee.employee_code}`}
                     onClick={() =>
-                      setSelectedEmployeeId(
-                        employee.employee_id,
-                      )
+                      setSelectedEmployeeId(employee.employee_id)
                     }
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        setSelectedEmployeeId(employee.employee_id)
+                      }
+                    }}
                   >
                     <td>
                       <div className="employee-table-person">

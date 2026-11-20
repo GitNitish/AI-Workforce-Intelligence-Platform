@@ -266,37 +266,62 @@ function calculateWorkforceOutlook(
 
   const monthlyOutlook: WorkforceOutlookItem[] = []
 
+  const activeAllocations = allocations
+    .filter(
+      (allocation) =>
+        normalizeValue(allocation.status) === 'active',
+    )
+    .map((allocation) => ({
+      startDate: parseDate(allocation.start_date),
+      endDate: allocation.end_date
+        ? parseDate(allocation.end_date)
+        : null,
+      allocationPercentage: allocation.allocation_percentage,
+    }))
+
   let monthStart = currentMonth
 
   while (monthStart <= outlookEnd) {
     const monthEnd = endOfMonth(monthStart)
+    const daysInMonth = monthEnd.getDate()
+    let totalDailyCommittedUnits = 0
 
-    const committedAllocationUnits = allocations
-      .filter(
-        (allocation) =>
-          normalizeValue(allocation.status) ===
-            'active' &&
-          rangesOverlap(
-            parseDate(allocation.start_date),
-            allocation.end_date
-              ? parseDate(allocation.end_date)
-              : outlookEnd,
-            monthStart,
-            monthEnd,
-          ),
-      )
-      .reduce(
-        (total, allocation) =>
-          total + allocation.allocation_percentage,
-        0,
+    // Calculate each calendar day's committed capacity independently.
+    // This prevents sequential allocations from being counted together
+    // as though they were active at the same time.
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const currentDay = new Date(
+        monthStart.getFullYear(),
+        monthStart.getMonth(),
+        day,
       )
 
-    // Allocation percentages are employee-level capacity units
-    // (e.g. 100% for one fully allocated employee). Convert the
-    // aggregate into a percentage of the entire workforce.
+      const dailyCommittedUnits = activeAllocations
+        .filter(
+          (allocation) =>
+            allocation.startDate <= currentDay &&
+            (allocation.endDate === null ||
+              allocation.endDate >= currentDay),
+        )
+        .reduce(
+          (total, allocation) =>
+            total + allocation.allocationPercentage,
+          0,
+        )
+
+      totalDailyCommittedUnits += dailyCommittedUnits
+    }
+
+    // Average daily allocation units across the calendar month, then
+    // normalize against the full workforce capacity (100 units per employee).
+    const averageDailyCommittedUnits =
+      daysInMonth > 0
+        ? totalDailyCommittedUnits / daysInMonth
+        : 0
+
     const committedAllocation =
       employees.length > 0
-        ? (committedAllocationUnits /
+        ? (averageDailyCommittedUnits /
             (employees.length * 100)) *
           100
         : 0

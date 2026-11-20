@@ -61,6 +61,18 @@ function RequirementsPage() {
   const [loadingRequirements, setLoadingRequirements] =
     useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [copyFeedback, setCopyFeedback] = useState('')
+
+  async function copyRequirementId(requirementId: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(requirementId)
+      setCopyFeedback(`Copied requirement ID: ${requirementId}`)
+    } catch {
+      setCopyFeedback(
+        'Unable to copy automatically. Select the full requirement ID and copy it manually.',
+      )
+    }
+  }
 
   useEffect(() => {
     async function loadProjects() {
@@ -450,12 +462,24 @@ function RequirementsPage() {
                                 {requirement.role_name}
                               </strong>
 
-                              <small>
-                                {requirement.staffing_requirement_id.slice(
-                                  0,
-                                  8,
-                                )}
-                              </small>
+                              <div className="requirements-role-id-row">
+                                <small className="requirements-role-id">
+                                  {requirement.staffing_requirement_id}
+                                </small>
+                                <button
+                                  type="button"
+                                  className="requirements-copy-id"
+                                  aria-label={`Copy requirement ID ${requirement.staffing_requirement_id}`}
+                                  onClick={(event) => {
+                                    event.stopPropagation()
+                                    void copyRequirementId(
+                                      requirement.staffing_requirement_id,
+                                    )
+                                  }}
+                                >
+                                  Copy ID
+                                </button>
+                              </div>
                             </div>
                           </td>
 
@@ -541,6 +565,20 @@ function RequirementsPage() {
                     ? ` • ${selectedProject.project_name}`
                     : ''}
                 </p>
+                <div className="requirements-selected-id">
+                  <span>{selectedRequirement.staffing_requirement_id}</span>
+                  <button
+                    type="button"
+                    className="requirements-copy-id"
+                    onClick={() =>
+                      void copyRequirementId(
+                        selectedRequirement.staffing_requirement_id,
+                      )
+                    }
+                  >
+                    Copy ID
+                  </button>
+                </div>
               </div>
 
               <span
@@ -644,6 +682,12 @@ function RequirementsPage() {
           </div>
         )}
       </div>
+
+      {copyFeedback && (
+        <div className="requirements-copy-feedback" role="status" aria-live="polite">
+          {copyFeedback}
+        </div>
+      )}
 
       {error && (
         <div

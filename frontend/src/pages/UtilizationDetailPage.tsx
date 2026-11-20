@@ -276,6 +276,16 @@ function UtilizationDetailPage() {
 
   const totalEmployees = employeeUtilization.length
 
+  const totalCapacityPercentage = totalEmployees > 0 ? 100 : 0
+  const allocatedCapacityPercentage =
+    capacity.totalCapacity > 0
+      ? (capacity.allocatedCapacity / capacity.totalCapacity) * 100
+      : 0
+  const availableCapacityPercentage =
+    capacity.totalCapacity > 0
+      ? (capacity.availableCapacity / capacity.totalCapacity) * 100
+      : 0
+
   const maxUtilization =
     Math.max(
       utilization.highestUtilization,
@@ -824,7 +834,7 @@ function UtilizationDetailPage() {
               <h3>Capacity Overview</h3>
 
               <p>
-                Current capacity position across the workforce.
+                All capacity values are shown as percentages of total workforce capacity, where 100% represents the entire workforce.
               </p>
             </div>
           </div>
@@ -834,7 +844,7 @@ function UtilizationDetailPage() {
               <span>Total Capacity</span>
 
               <strong>
-                {capacity.totalCapacity.toFixed(0)}%
+                {formatPercentage(totalCapacityPercentage)}
               </strong>
             </div>
 
@@ -842,7 +852,7 @@ function UtilizationDetailPage() {
               <span>Allocated</span>
 
               <strong>
-                {capacity.allocatedCapacity.toFixed(0)}%
+                {formatPercentage(allocatedCapacityPercentage)}
               </strong>
             </div>
 
@@ -850,7 +860,7 @@ function UtilizationDetailPage() {
               <span>Available</span>
 
               <strong>
-                {capacity.availableCapacity.toFixed(0)}%
+                {formatPercentage(availableCapacityPercentage)}
               </strong>
             </div>
           </div>
@@ -884,7 +894,7 @@ function UtilizationDetailPage() {
             <span>Available capacity</span>
 
             <strong>
-              {capacity.availableCapacity.toFixed(0)}%
+              {formatPercentage(availableCapacityPercentage)}
             </strong>
           </div>
         </div>

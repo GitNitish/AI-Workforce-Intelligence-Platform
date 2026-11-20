@@ -249,9 +249,8 @@ function ProjectsPage() {
           </p>
         </div>
 
-        <div className="projects-live-badge">
-          <span />
-          LIVE PROJECT DATA
+        <div className="projects-snapshot-badge">
+          Portfolio snapshot
         </div>
       </div>
 
@@ -374,16 +373,20 @@ function ProjectsPage() {
                   <tr
                     key={project.project_id}
                     className={
-                      project.project_id ===
-                      selectedProjectId
+                      project.project_id === selectedProjectId
                         ? 'selected'
                         : ''
                     }
-                    onClick={() =>
-                      handleProjectChange(
-                        project.project_id,
-                      )
-                    }
+                    tabIndex={0}
+                    aria-selected={project.project_id === selectedProjectId}
+                    aria-label={`Select project ${project.project_name}`}
+                    onClick={() => handleProjectChange(project.project_id)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        handleProjectChange(project.project_id)
+                      }
+                    }}
                   >
                     <td>
                       <div className="projects-name-cell">

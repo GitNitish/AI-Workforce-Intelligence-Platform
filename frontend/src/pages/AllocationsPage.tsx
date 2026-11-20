@@ -477,7 +477,7 @@ function AllocationsPage() {
           )}
           <div className="allocations-live-badge">
             <span />
-            LIVE ALLOCATION DATA
+            ALLOCATION REGISTER SNAPSHOT
           </div>
         </div>
       </div>
@@ -631,9 +631,19 @@ function AllocationsPage() {
                             ? 'selected'
                             : ''
                         }
+                        tabIndex={0}
+                        aria-selected={
+                          allocation.allocation_id === effectiveSelectedAllocationId
+                        }
                         onClick={() =>
                           setSelectedAllocationId(allocation.allocation_id)
                         }
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault()
+                            setSelectedAllocationId(allocation.allocation_id)
+                          }
+                        }}
                       >
                         <td>
                           <div className="allocations-name-cell">

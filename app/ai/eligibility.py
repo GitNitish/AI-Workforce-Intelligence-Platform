@@ -144,11 +144,21 @@ def _calculate_requirement_period_utilization(
         if allocation_start is None:
             continue
 
-        if allocation_start > requirement_end:
+        # A missing requirement end date means the requirement is
+        # open-ended. Only apply the upper-bound comparison when one
+        # is explicitly defined.
+        if (
+            requirement_end is not None
+            and allocation_start > requirement_end
+        ):
             continue
 
+        # A missing requirement start date means there is no lower
+        # boundary. Only compare allocation end dates when the
+        # requirement start date is defined.
         if (
-            allocation_end is not None
+            requirement_start is not None
+            and allocation_end is not None
             and allocation_end < requirement_start
         ):
             continue

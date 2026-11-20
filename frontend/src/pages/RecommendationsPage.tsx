@@ -14,18 +14,13 @@ import { getEmployees } from '../services/employees'
 import { generateRecommendations } from '../services/recommendations'
 import './RecommendationsPage.css'
 
-const VERIFIED_STAFFING_REQUIREMENT_ID =
-  '5d3a37fc-cccf-4e24-bae2-d2fb6c175e23'
-
 function RecommendationsPage() {
   const [searchParams] = useSearchParams()
 
   const requirementIdFromUrl =
     searchParams.get('requirementId')?.trim() ?? ''
 
-  const initialRequirementId =
-    requirementIdFromUrl ||
-    VERIFIED_STAFFING_REQUIREMENT_ID
+  const initialRequirementId = requirementIdFromUrl
 
   const [
     staffingRequirementId,

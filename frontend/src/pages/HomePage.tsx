@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useAuth } from '../auth/useAuth'
 import {
   getAnalyticsData,
   type AnalyticsData,
@@ -10,6 +11,8 @@ function formatPercentage(value: number): string {
 }
 
 function HomePage() {
+  const { hasPermission } = useAuth()
+  const canImportEmployees = hasPermission('employee.write')
   const [data, setData] = useState<AnalyticsData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -63,7 +66,7 @@ function HomePage() {
             </h2>
 
             <p>
-              A live view of your workforce, capacity and
+              A current view of your workforce, capacity and
               staffing position.
             </p>
           </div>
@@ -90,7 +93,7 @@ function HomePage() {
             </h2>
 
             <p>
-              A live view of your workforce, capacity and
+              A current view of your workforce, capacity and
               staffing position.
             </p>
           </div>
@@ -117,7 +120,7 @@ function HomePage() {
             </h2>
 
             <p>
-              A live view of your workforce, capacity and
+              A current view of your workforce, capacity and
               staffing position.
             </p>
           </div>
@@ -225,7 +228,7 @@ function HomePage() {
           </h2>
 
           <p>
-            A live view of your workforce, capacity and
+            A current view of your workforce, capacity and
             staffing position.
           </p>
         </div>
@@ -299,7 +302,7 @@ function HomePage() {
               )}
             </strong>
             <small>
-              Across current workforce
+              Current workforce average
             </small>
           </div>
         </div>
@@ -438,7 +441,7 @@ function HomePage() {
               <h3>Project Allocation</h3>
 
               <p>
-                Active capacity distribution by project.
+                Relative allocation across the five largest projects.
               </p>
             </div>
 
@@ -622,25 +625,27 @@ function HomePage() {
           </span>
         </Link>
 
-        <Link
-          className="quick-action green"
-          to="/admin/employees/import"
-        >
-          <span className="quick-action-icon">
-            ▣
-          </span>
+        {canImportEmployees && (
+          <Link
+            className="quick-action green"
+            to="/admin/employees/import"
+          >
+            <span className="quick-action-icon">
+              ▣
+            </span>
 
-          <span>
-            <strong>Manage Data</strong>
-            <small>
-              Import workforce data
-            </small>
-          </span>
+            <span>
+              <strong>Manage Data</strong>
+              <small>
+                Import workforce data
+              </small>
+            </span>
 
-          <span className="quick-action-arrow">
-            →
-          </span>
-        </Link>
+            <span className="quick-action-arrow">
+              →
+            </span>
+          </Link>
+        )}
       </div>
 
       <div className="home-bottom-grid">

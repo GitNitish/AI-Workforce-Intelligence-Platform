@@ -15,6 +15,18 @@ function formatPercentage(value: number): string {
   return `${value.toFixed(1)}%`
 }
 
+function formatWorkforceCapacityPercentage(
+  capacityUnits: number,
+  totalCapacityUnits: number,
+): string {
+  const percentage =
+    totalCapacityUnits > 0
+      ? (capacityUnits / totalCapacityUnits) * 100
+      : 0
+
+  return formatPercentage(percentage)
+}
+
 function ProjectAnalyticsPage() {
   const [data, setData] = useState<AnalyticsData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -473,9 +485,9 @@ function ProjectAnalyticsPage() {
           <span>Allocated Capacity</span>
 
           <strong>
-            {formatPercentage(
-              analyticsData.capacity
-                .allocatedCapacity,
+            {formatWorkforceCapacityPercentage(
+              analyticsData.capacity.allocatedCapacity,
+              analyticsData.capacity.totalCapacity,
             )}
           </strong>
         </div>
@@ -484,9 +496,9 @@ function ProjectAnalyticsPage() {
           <span>Average / Project</span>
 
           <strong>
-            {formatPercentage(
-              projectAnalytics
-                .averageAllocationPerProject,
+            {formatWorkforceCapacityPercentage(
+              projectAnalytics.averageAllocationPerProject,
+              analyticsData.capacity.totalCapacity,
             )}
           </strong>
         </div>
@@ -495,9 +507,9 @@ function ProjectAnalyticsPage() {
           <span>Largest Allocation</span>
 
           <strong>
-            {formatPercentage(
-              projectAnalytics
-                .largestProjectAllocation,
+            {formatWorkforceCapacityPercentage(
+              projectAnalytics.largestProjectAllocation,
+              analyticsData.capacity.totalCapacity,
             )}
           </strong>
         </div>
@@ -506,9 +518,9 @@ function ProjectAnalyticsPage() {
           <span>Available Capacity</span>
 
           <strong>
-            {formatPercentage(
-              analyticsData.capacity
-                .availableCapacity,
+            {formatWorkforceCapacityPercentage(
+              analyticsData.capacity.availableCapacity,
+              analyticsData.capacity.totalCapacity,
             )}
           </strong>
         </div>
@@ -575,10 +587,10 @@ function ProjectAnalyticsPage() {
                       </div>
 
                       <small>
-                        {project.allocatedCapacity.toFixed(
-                          0,
+                        {formatWorkforceCapacityPercentage(
+                          project.allocatedCapacity,
+                          analyticsData.capacity.totalCapacity,
                         )}
-                        %
                       </small>
                     </div>
                   ),
@@ -628,10 +640,10 @@ function ProjectAnalyticsPage() {
                         </div>
 
                         <strong>
-                          {project.allocatedCapacity.toFixed(
-                            0,
+                          {formatWorkforceCapacityPercentage(
+                            project.allocatedCapacity,
+                            analyticsData.capacity.totalCapacity,
                           )}
-                          %
                         </strong>
                       </div>
 
@@ -765,10 +777,10 @@ function ProjectAnalyticsPage() {
                         </td>
 
                         <td>
-                          {project.allocatedCapacity.toFixed(
-                            0,
+                          {formatWorkforceCapacityPercentage(
+                            project.allocatedCapacity,
+                            analyticsData.capacity.totalCapacity,
                           )}
-                          %
                         </td>
 
                         <td>
