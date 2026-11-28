@@ -1,3 +1,6 @@
+
+from datetime import date
+
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -9,10 +12,19 @@ from app.schemas.employee import EmployeeCreate, EmployeeUpdate
 def _calculate_employee_utilization_from_record(
     employee: Employee,
 ) -> float:
+    today = date.today()
+
     active_allocations = [
         allocation
         for allocation in employee.allocations
-        if allocation.status == "active"
+        if (
+            allocation.status == "active"
+            and allocation.start_date <= today
+            and (
+                allocation.end_date is None
+                or allocation.end_date >= today
+            )
+        )
     ]
 
     utilization = sum(
