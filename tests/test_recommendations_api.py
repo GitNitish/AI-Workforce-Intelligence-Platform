@@ -2,8 +2,10 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
+from app.api.dependencies import get_current_user
 from app.database.dependencies import get_db
 from app.main import app
 
@@ -17,6 +19,11 @@ def recommendation_test_dependencies():
     original_overrides = app.dependency_overrides.copy()
 
     app.dependency_overrides[get_db] = override_get_db
+
+    def override_get_current_user():
+        return SimpleNamespace(user_id="guest-test-user", status="active")
+
+    app.dependency_overrides[get_current_user] = override_get_current_user
 
     yield
 
@@ -207,6 +214,18 @@ def test_generate_recommendations_returns_empty_result_when_no_candidates(
     assert data["message"] == (
         "No eligible employees found."
     )
+
+
+def test_generate_recommendations_rejects_anonymous_request():
+    def override_unauthenticated_user():
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
+    app.dependency_overrides[get_current_user] = override_unauthenticated_user
+    response = client.post(
+        "/api/v1/recommendations",
+        json={"staffing_requirement_id": "staffing-001"},
+    )
+    assert response.status_code == 401
 
 
 def test_generate_recommendations_requires_staffing_requirement_id():

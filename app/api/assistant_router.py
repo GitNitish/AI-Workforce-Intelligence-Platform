@@ -11,6 +11,7 @@ from fastapi import (
     status,
 )
 from fastapi.security import OAuth2PasswordBearer
+from app.api.dependencies import get_current_user
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -433,7 +434,7 @@ def run_employee_search(
     request: Request,
     response: Response,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User | None, Depends(_get_optional_user)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     """Run a validated employee search within an owned inquiry."""
     context = _get_owned_context(
@@ -496,7 +497,7 @@ def run_employee_detail(
     request: Request,
     response: Response,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User | None, Depends(_get_optional_user)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     """Retrieve approved detail fields for a selected employee."""
     context = _get_owned_context(
@@ -577,7 +578,7 @@ def run_candidate_discovery(
     request: Request,
     response: Response,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User | None, Depends(_get_optional_user)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     """Discover candidates without generating persisted recommendations."""
     context = _get_owned_context(
@@ -646,7 +647,7 @@ def run_recommendation_evaluation(
     request: Request,
     response: Response,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User | None, Depends(_get_optional_user)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     """Evaluate candidates without modifying saved recommendations."""
     context = _get_owned_context(
@@ -722,7 +723,7 @@ def run_utilization_summary(
     request: Request,
     response: Response,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User | None, Depends(_get_optional_user)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     """Return a read-only utilization summary for an owned inquiry."""
     context = _get_owned_context(
@@ -786,7 +787,7 @@ def run_capacity_summary(
     request: Request,
     response: Response,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User | None, Depends(_get_optional_user)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     """Return a read-only capacity summary for an owned inquiry."""
     context = _get_owned_context(
@@ -851,7 +852,7 @@ def run_workforce_capacity_analysis(
     request: Request,
     response: Response,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User | None, Depends(_get_optional_user)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     """Return a read-only combined utilization and capacity analysis."""
     context = _get_owned_context(
@@ -916,7 +917,7 @@ def run_staffing_demand_analysis(
     request: Request,
     response: Response,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User | None, Depends(_get_optional_user)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     """Return a read-only summary of recorded staffing demand."""
     context = _get_owned_context(

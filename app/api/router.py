@@ -110,6 +110,7 @@ api_router = APIRouter()
 )
 def list_employees(
     db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
     return get_employees(db)
 
@@ -129,6 +130,7 @@ def search_employee_records(
     max_utilization: float | None = None,
     status: str | None = None,
     db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
     return search_employees(
         db=db,
@@ -198,6 +200,7 @@ def export_employee_records(
 def read_employee(
     employee_id: str,
     db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
     employee = get_employee(
         db,
@@ -219,6 +222,7 @@ def read_employee(
 def read_employee_utilization(
     employee_id: str,
     db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
     try:
         utilization = calculate_employee_utilization(
@@ -453,6 +457,7 @@ def delete_existing_employee(
 )
 def list_projects(
     db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
     return get_projects(db)
 
@@ -468,6 +473,7 @@ def search_project_records(
     status: str | None = None,
     priority: str | None = None,
     db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
     return search_projects(
         db=db,
@@ -486,6 +492,7 @@ def search_project_records(
 def read_project(
     project_id: str,
     db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
     project = get_project(
         db,
@@ -508,6 +515,7 @@ def read_project(
 def list_project_employees(
     project_id: str,
     db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
     project = get_project(
         db,
@@ -632,6 +640,7 @@ def update_existing_project(
 def list_project_requirements(
     project_id: str,
     db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
     project = get_project(
         db,
@@ -706,6 +715,7 @@ def create_project_requirement(
 def read_staffing_requirement(
     requirement_id: str,
     db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
     requirement = get_staffing_requirement(
         db,
@@ -781,6 +791,7 @@ def update_existing_staffing_requirement(
 def generate_staffing_recommendations(
     recommendation_request: RecommendationRequest,
     db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
     try:
         recommendations = generate_recommendations(

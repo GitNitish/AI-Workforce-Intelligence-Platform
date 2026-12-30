@@ -15,6 +15,7 @@ from app.models.entities import (
     Employee,
     EmployeeSkill,
     Project,
+    Role,
     Skill,
     StaffingRequirement,
     StaffingRequirementSkill,
@@ -58,11 +59,17 @@ def assistant_client(assistant_engine):
 @pytest.fixture
 def assistant_users(assistant_engine):
     with Session(assistant_engine) as db:
+        guest_role = Role(
+            role_id="assistant-guest-role",
+            role_name="Guest",
+            status="active",
+        )
         user_a = User(
             user_id="assistant-user-a",
             username="assistant_user_a",
             email="assistant_user_a@example.com",
             password_hash=hash_password("test-password-a"),
+            role_id=guest_role.role_id,
             status="active",
         )
         user_b = User(
@@ -70,9 +77,10 @@ def assistant_users(assistant_engine):
             username="assistant_user_b",
             email="assistant_user_b@example.com",
             password_hash=hash_password("test-password-b"),
+            role_id=guest_role.role_id,
             status="active",
         )
-        db.add_all([user_a, user_b])
+        db.add_all([guest_role, user_a, user_b])
         db.commit()
         token_a = create_user_access_token(user_a)
         token_b = create_user_access_token(user_b)
@@ -82,6 +90,15 @@ def assistant_users(assistant_engine):
             "token_a": token_a,
             "token_b": token_b,
         }
+
+
+@pytest.fixture
+def authenticated_assistant_client(assistant_client, assistant_users):
+    """Use an authenticated read-only test identity for workforce capabilities."""
+    assistant_client.headers.update(
+        {"Authorization": f"Bearer {assistant_users['token_a']}"}
+    )
+    return assistant_client
 
 
 @pytest.fixture
@@ -439,16 +456,16 @@ def test_guest_cannot_access_authenticated_users_context(
 
 
 def test_employee_search_returns_filtered_results(
-    assistant_client,
+    authenticated_assistant_client,
     workforce_data,
 ):
-    context_id = start_guest_inquiry(assistant_client)
+    context_id = start_guest_inquiry(authenticated_assistant_client)
     select_assistant_question(
-        assistant_client,
+        authenticated_assistant_client,
         context_id,
         "search_employees",
     )
-    response = assistant_client.post(
+    response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/employee-search",
         json={
             "department": "Analytics",
@@ -467,11 +484,11 @@ def test_employee_search_returns_filtered_results(
 
 
 def test_employee_search_requires_search_question(
-    assistant_client,
+    authenticated_assistant_client,
     workforce_data,
 ):
-    context_id = start_guest_inquiry(assistant_client)
-    response = assistant_client.post(
+    context_id = start_guest_inquiry(authenticated_assistant_client)
+    response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/employee-search",
         json={"department": "Analytics"},
     )
@@ -479,16 +496,16 @@ def test_employee_search_requires_search_question(
 
 
 def test_employee_search_rejects_invalid_filters(
-    assistant_client,
+    authenticated_assistant_client,
     workforce_data,
 ):
-    context_id = start_guest_inquiry(assistant_client)
+    context_id = start_guest_inquiry(authenticated_assistant_client)
     select_assistant_question(
-        assistant_client,
+        authenticated_assistant_client,
         context_id,
         "search_employees",
     )
-    response = assistant_client.post(
+    response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/employee-search",
         json={"availability_status": "maybe"},
     )
@@ -496,16 +513,16 @@ def test_employee_search_rejects_invalid_filters(
 
 
 def test_employee_search_rejects_unexpected_fields(
-    assistant_client,
+    authenticated_assistant_client,
     workforce_data,
 ):
-    context_id = start_guest_inquiry(assistant_client)
+    context_id = start_guest_inquiry(authenticated_assistant_client)
     select_assistant_question(
-        assistant_client,
+        authenticated_assistant_client,
         context_id,
         "search_employees",
     )
-    response = assistant_client.post(
+    response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/employee-search",
         json={
             "department": "Analytics",
@@ -516,16 +533,16 @@ def test_employee_search_rejects_unexpected_fields(
 
 
 def test_employee_detail_returns_approved_fields(
-    assistant_client,
+    authenticated_assistant_client,
     workforce_data,
 ):
-    context_id = start_guest_inquiry(assistant_client)
+    context_id = start_guest_inquiry(authenticated_assistant_client)
     select_assistant_question(
-        assistant_client,
+        authenticated_assistant_client,
         context_id,
         "search_employees",
     )
-    response = assistant_client.post(
+    response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/employee-detail",
         json={"employee_id": workforce_data["alice_id"]},
     )
@@ -538,15 +555,15 @@ def test_employee_detail_returns_approved_fields(
 
 
 def test_employee_detail_returns_not_found_for_unknown_employee(
-    assistant_client,
+    authenticated_assistant_client,
 ):
-    context_id = start_guest_inquiry(assistant_client)
+    context_id = start_guest_inquiry(authenticated_assistant_client)
     select_assistant_question(
-        assistant_client,
+        authenticated_assistant_client,
         context_id,
         "search_employees",
     )
-    response = assistant_client.post(
+    response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/employee-detail",
         json={"employee_id": "does-not-exist"},
     )
@@ -554,10 +571,10 @@ def test_employee_detail_returns_not_found_for_unknown_employee(
 
 
 def test_employee_detail_requires_employee_related_question(
-    assistant_client,
+    authenticated_assistant_client,
 ):
-    context_id = start_guest_inquiry(assistant_client)
-    response = assistant_client.post(
+    context_id = start_guest_inquiry(authenticated_assistant_client)
+    response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/employee-detail",
         json={"employee_id": "does-not-exist"},
     )
@@ -565,16 +582,16 @@ def test_employee_detail_requires_employee_related_question(
 
 
 def test_candidate_discovery_returns_discovery_notice(
-    assistant_client,
+    authenticated_assistant_client,
     workforce_data,
 ):
-    context_id = start_guest_inquiry(assistant_client)
+    context_id = start_guest_inquiry(authenticated_assistant_client)
     select_assistant_question(
-        assistant_client,
+        authenticated_assistant_client,
         context_id,
         "find_candidates_for_requirement",
     )
-    response = assistant_client.post(
+    response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/candidate-discovery",
         json={
             "staffing_requirement_id": workforce_data["requirement_id"],
@@ -596,16 +613,16 @@ def test_candidate_discovery_returns_discovery_notice(
 
 
 def test_candidate_discovery_requires_candidate_question(
-    assistant_client,
+    authenticated_assistant_client,
     workforce_data,
 ):
-    context_id = start_guest_inquiry(assistant_client)
+    context_id = start_guest_inquiry(authenticated_assistant_client)
     select_assistant_question(
-        assistant_client,
+        authenticated_assistant_client,
         context_id,
         "search_employees",
     )
-    response = assistant_client.post(
+    response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/candidate-discovery",
         json={
             "staffing_requirement_id": workforce_data["requirement_id"],
@@ -615,15 +632,15 @@ def test_candidate_discovery_requires_candidate_question(
 
 
 def test_candidate_discovery_returns_not_found_for_unknown_requirement(
-    assistant_client,
+    authenticated_assistant_client,
 ):
-    context_id = start_guest_inquiry(assistant_client)
+    context_id = start_guest_inquiry(authenticated_assistant_client)
     select_assistant_question(
-        assistant_client,
+        authenticated_assistant_client,
         context_id,
         "find_candidates_for_requirement",
     )
-    response = assistant_client.post(
+    response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/candidate-discovery",
         json={"staffing_requirement_id": "does-not-exist"},
     )
@@ -633,6 +650,7 @@ def test_candidate_discovery_returns_not_found_for_unknown_requirement(
 def test_employee_search_enforces_context_ownership(
     assistant_engine,
     workforce_data,
+    assistant_users,
 ):
     original_overrides = app.dependency_overrides.copy()
 
@@ -643,6 +661,7 @@ def test_employee_search_enforces_context_ownership(
     app.dependency_overrides[get_db] = override_get_db
     try:
         with TestClient(app) as owner_client:
+            owner_client.headers.update({"Authorization": f"Bearer {assistant_users['token_a']}"})
             context_id = start_guest_inquiry(owner_client)
             select_assistant_question(
                 owner_client,
@@ -650,6 +669,7 @@ def test_employee_search_enforces_context_ownership(
                 "search_employees",
             )
             with TestClient(app) as other_client:
+                other_client.headers.update({"Authorization": f"Bearer {assistant_users['token_b']}"})
                 response = other_client.post(
                     f"{API_PREFIX}/inquiries/{context_id}/employee-search",
                     json={"department": "Analytics"},
@@ -661,13 +681,13 @@ def test_employee_search_enforces_context_ownership(
 
 
 def test_capability_queries_do_not_modify_employee_records(
-    assistant_client,
+    authenticated_assistant_client,
     assistant_engine,
     workforce_data,
 ):
-    context_id = start_guest_inquiry(assistant_client)
+    context_id = start_guest_inquiry(authenticated_assistant_client)
     select_assistant_question(
-        assistant_client,
+        authenticated_assistant_client,
         context_id,
         "search_employees",
     )
@@ -680,12 +700,12 @@ def test_capability_queries_do_not_modify_employee_records(
         original_name = before.name
         original_department = before.department
         original_status = before.status
-    search_response = assistant_client.post(
+    search_response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/employee-search",
         json={"department": "Analytics"},
     )
     assert search_response.status_code == 200
-    detail_response = assistant_client.post(
+    detail_response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/employee-detail",
         json={"employee_id": workforce_data["alice_id"]},
     )
@@ -702,22 +722,22 @@ def test_capability_queries_do_not_modify_employee_records(
 
 
 def test_assistant_context_stores_result_summary(
-    assistant_client,
+    authenticated_assistant_client,
     assistant_engine,
     workforce_data,
 ):
-    context_id = start_guest_inquiry(assistant_client)
+    context_id = start_guest_inquiry(authenticated_assistant_client)
     select_assistant_question(
-        assistant_client,
+        authenticated_assistant_client,
         context_id,
         "search_employees",
     )
-    response = assistant_client.post(
+    response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/employee-search",
         json={"department": "Analytics"},
     )
     assert response.status_code == 200
-    context_response = assistant_client.get(
+    context_response = authenticated_assistant_client.get(
         f"{API_PREFIX}/inquiries/{context_id}"
     )
     assert context_response.status_code == 200
@@ -726,6 +746,23 @@ def test_assistant_context_stores_result_summary(
     assert data["last_result_summary"]["capability"] == "search_employees"
     assert data["last_result_summary"]["result_count"] == 1
     assert data["search_filters"]["department"] == "Analytics"
+
+
+def test_workforce_capability_endpoints_reject_anonymous_requests(assistant_client):
+    context_id = start_guest_inquiry(assistant_client)
+    requests = [
+        (f"{API_PREFIX}/inquiries/{context_id}/employee-search", {"department": "Analytics"}),
+        (f"{API_PREFIX}/inquiries/{context_id}/employee-detail", {"employee_id": "employee-1"}),
+        (f"{API_PREFIX}/inquiries/{context_id}/candidate-discovery", {"staffing_requirement_id": "requirement-1"}),
+        (f"{API_PREFIX}/inquiries/{context_id}/recommendation-evaluation", {"staffing_requirement_id": "requirement-1", "limit": 25}),
+        (f"{API_PREFIX}/inquiries/{context_id}/utilization", None),
+        (f"{API_PREFIX}/inquiries/{context_id}/capacity", None),
+        (f"{API_PREFIX}/inquiries/{context_id}/workforce-capacity-analysis", None),
+        (f"{API_PREFIX}/inquiries/{context_id}/staffing-demand-analysis", None),
+    ]
+    for url, payload in requests:
+        response = assistant_client.post(url, json=payload) if payload is not None else assistant_client.post(url)
+        assert response.status_code == 401, url
 
 
 def prepare_utilization_context(assistant_client, assistant_engine):
@@ -749,16 +786,16 @@ def prepare_utilization_context(assistant_client, assistant_engine):
 
 
 def test_utilization_returns_summary_and_persists_result_state(
-    assistant_client,
+    authenticated_assistant_client,
     assistant_engine,
     workforce_data,
 ):
     context_id = prepare_utilization_context(
-        assistant_client,
+        authenticated_assistant_client,
         assistant_engine,
     )
 
-    response = assistant_client.post(
+    response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/utilization"
     )
 
@@ -776,7 +813,7 @@ def test_utilization_returns_summary_and_persists_result_state(
     }
     assert all("email" not in employee for employee in data["employees"])
 
-    context_response = assistant_client.get(
+    context_response = authenticated_assistant_client.get(
         f"{API_PREFIX}/inquiries/{context_id}"
     )
     assert context_response.status_code == 200
@@ -789,17 +826,17 @@ def test_utilization_returns_summary_and_persists_result_state(
     assert context_data["last_result_summary"]["result_count"] == 2
 
 
-def test_utilization_requires_utilization_question(assistant_client):
-    context_id = start_guest_inquiry(assistant_client)
+def test_utilization_requires_utilization_question(authenticated_assistant_client):
+    context_id = start_guest_inquiry(authenticated_assistant_client)
 
-    response = assistant_client.post(
+    response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/utilization"
     )
 
     assert response.status_code == 409
 
 
-def test_utilization_enforces_guest_context_ownership(assistant_engine):
+def test_utilization_enforces_guest_context_ownership(assistant_engine, assistant_users):
     original_overrides = app.dependency_overrides.copy()
 
     def override_get_db():
@@ -809,11 +846,13 @@ def test_utilization_enforces_guest_context_ownership(assistant_engine):
     app.dependency_overrides[get_db] = override_get_db
     try:
         with TestClient(app) as owner_client:
+            owner_client.headers.update({"Authorization": f"Bearer {assistant_users['token_a']}"})
             context_id = prepare_utilization_context(
                 owner_client,
                 assistant_engine,
             )
             with TestClient(app) as other_client:
+                other_client.headers.update({"Authorization": f"Bearer {assistant_users['token_b']}"})
                 response = other_client.post(
                     f"{API_PREFIX}/inquiries/{context_id}/utilization"
                 )
@@ -842,16 +881,16 @@ def prepare_capacity_context(assistant_client, assistant_engine):
 
 
 def test_capacity_returns_summary_and_persists_result_state(
-    assistant_client,
+    authenticated_assistant_client,
     assistant_engine,
     workforce_data,
 ):
     context_id = prepare_capacity_context(
-        assistant_client,
+        authenticated_assistant_client,
         assistant_engine,
     )
 
-    response = assistant_client.post(
+    response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/capacity"
     )
 
@@ -882,7 +921,7 @@ def test_capacity_returns_summary_and_persists_result_state(
     )
     assert all("email" not in employee for employee in data["employees"])
 
-    context_response = assistant_client.get(
+    context_response = authenticated_assistant_client.get(
         f"{API_PREFIX}/inquiries/{context_id}"
     )
     assert context_response.status_code == 200
@@ -899,10 +938,10 @@ def test_capacity_returns_summary_and_persists_result_state(
     assert context_data["last_result_summary"]["has_more_results"] is False
 
 
-def test_capacity_requires_capacity_question(assistant_client):
-    context_id = start_guest_inquiry(assistant_client)
+def test_capacity_requires_capacity_question(authenticated_assistant_client):
+    context_id = start_guest_inquiry(authenticated_assistant_client)
 
-    response = assistant_client.post(
+    response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/capacity"
     )
 
@@ -910,22 +949,22 @@ def test_capacity_requires_capacity_question(assistant_client):
 
 
 def test_capacity_rejects_other_selected_question(
-    assistant_client,
+    authenticated_assistant_client,
     assistant_engine,
 ):
     context_id = prepare_utilization_context(
-        assistant_client,
+        authenticated_assistant_client,
         assistant_engine,
     )
 
-    response = assistant_client.post(
+    response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/capacity"
     )
 
     assert response.status_code == 409
 
 
-def test_capacity_enforces_guest_context_ownership(assistant_engine):
+def test_capacity_enforces_guest_context_ownership(assistant_engine, assistant_users):
     original_overrides = app.dependency_overrides.copy()
 
     def override_get_db():
@@ -935,11 +974,13 @@ def test_capacity_enforces_guest_context_ownership(assistant_engine):
     app.dependency_overrides[get_db] = override_get_db
     try:
         with TestClient(app) as owner_client:
+            owner_client.headers.update({"Authorization": f"Bearer {assistant_users['token_a']}"})
             context_id = prepare_capacity_context(
                 owner_client,
                 assistant_engine,
             )
             with TestClient(app) as other_client:
+                other_client.headers.update({"Authorization": f"Bearer {assistant_users['token_b']}"})
                 response = other_client.post(
                     f"{API_PREFIX}/inquiries/{context_id}/capacity"
                 )
@@ -949,14 +990,14 @@ def test_capacity_enforces_guest_context_ownership(assistant_engine):
         app.dependency_overrides.update(original_overrides)
 
 
-def test_capacity_rejects_reset_inquiry(assistant_client):
-    context_id = start_guest_inquiry(assistant_client)
-    reset_response = assistant_client.post(
+def test_capacity_rejects_reset_inquiry(authenticated_assistant_client):
+    context_id = start_guest_inquiry(authenticated_assistant_client)
+    reset_response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/reset"
     )
     assert reset_response.status_code == 200
 
-    response = assistant_client.post(
+    response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/capacity"
     )
     assert response.status_code == 410
@@ -982,16 +1023,16 @@ def prepare_workforce_capacity_analysis_context(assistant_client, assistant_engi
 
 
 def test_workforce_capacity_analysis_returns_combined_summary_and_persists_state(
-    assistant_client,
+    authenticated_assistant_client,
     assistant_engine,
     workforce_data,
 ):
     context_id = prepare_workforce_capacity_analysis_context(
-        assistant_client,
+        authenticated_assistant_client,
         assistant_engine,
     )
 
-    response = assistant_client.post(
+    response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/workforce-capacity-analysis"
     )
 
@@ -1023,7 +1064,7 @@ def test_workforce_capacity_analysis_returns_combined_summary_and_persists_state
     )
     assert all("email" not in employee for employee in data["employees"])
 
-    context_response = assistant_client.get(
+    context_response = authenticated_assistant_client.get(
         f"{API_PREFIX}/inquiries/{context_id}"
     )
     assert context_response.status_code == 200
@@ -1040,10 +1081,10 @@ def test_workforce_capacity_analysis_returns_combined_summary_and_persists_state
     assert context_data["last_result_summary"]["has_more_results"] is False
 
 
-def test_workforce_capacity_analysis_requires_unified_question(assistant_client):
-    context_id = start_guest_inquiry(assistant_client)
+def test_workforce_capacity_analysis_requires_unified_question(authenticated_assistant_client):
+    context_id = start_guest_inquiry(authenticated_assistant_client)
 
-    response = assistant_client.post(
+    response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/workforce-capacity-analysis"
     )
 
@@ -1052,6 +1093,7 @@ def test_workforce_capacity_analysis_requires_unified_question(assistant_client)
 
 def test_workforce_capacity_analysis_enforces_guest_context_ownership(
     assistant_engine,
+    assistant_users,
 ):
     original_overrides = app.dependency_overrides.copy()
 
@@ -1062,11 +1104,13 @@ def test_workforce_capacity_analysis_enforces_guest_context_ownership(
     app.dependency_overrides[get_db] = override_get_db
     try:
         with TestClient(app) as owner_client:
+            owner_client.headers.update({"Authorization": f"Bearer {assistant_users['token_a']}"})
             context_id = prepare_workforce_capacity_analysis_context(
                 owner_client,
                 assistant_engine,
             )
             with TestClient(app) as other_client:
+                other_client.headers.update({"Authorization": f"Bearer {assistant_users['token_b']}"})
                 response = other_client.post(
                     f"{API_PREFIX}/inquiries/{context_id}/workforce-capacity-analysis"
                 )
@@ -1076,14 +1120,14 @@ def test_workforce_capacity_analysis_enforces_guest_context_ownership(
         app.dependency_overrides.update(original_overrides)
 
 
-def test_workforce_capacity_analysis_rejects_reset_inquiry(assistant_client):
-    context_id = start_guest_inquiry(assistant_client)
-    reset_response = assistant_client.post(
+def test_workforce_capacity_analysis_rejects_reset_inquiry(authenticated_assistant_client):
+    context_id = start_guest_inquiry(authenticated_assistant_client)
+    reset_response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/reset"
     )
     assert reset_response.status_code == 200
 
-    response = assistant_client.post(
+    response = authenticated_assistant_client.post(
         f"{API_PREFIX}/inquiries/{context_id}/workforce-capacity-analysis"
     )
 

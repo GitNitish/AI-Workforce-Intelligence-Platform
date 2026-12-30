@@ -18,6 +18,7 @@ from app.models.entities import (
     Employee,
     Project,
     Recommendation,
+    Role,
     StaffingRequirement,
     User,
 )
@@ -60,11 +61,17 @@ def recommendation_api_client(recommendation_api_engine):
 def assistant_users(recommendation_api_engine):
     """Create two authenticated users for ownership checks."""
     with Session(recommendation_api_engine) as db:
+        guest_role = Role(
+            role_id="assistant-rec-guest-role",
+            role_name="Guest",
+            status="active",
+        )
         user_a = User(
             user_id="assistant-rec-user-a",
             username="assistant_rec_user_a",
             email="assistant-rec-user-a@example.com",
             password_hash=hash_password("test-password-a"),
+            role_id=guest_role.role_id,
             status="active",
         )
         user_b = User(
@@ -72,10 +79,11 @@ def assistant_users(recommendation_api_engine):
             username="assistant_rec_user_b",
             email="assistant-rec-user-b@example.com",
             password_hash=hash_password("test-password-b"),
+            role_id=guest_role.role_id,
             status="active",
         )
 
-        db.add_all([user_a, user_b])
+        db.add_all([guest_role, user_a, user_b])
         db.commit()
 
         return {
@@ -84,6 +92,17 @@ def assistant_users(recommendation_api_engine):
             "token_a": create_user_access_token(user_a),
             "token_b": create_user_access_token(user_b),
         }
+
+
+@pytest.fixture
+def authenticated_recommendation_api_client(
+    recommendation_api_client,
+    assistant_users,
+):
+    recommendation_api_client.headers.update(
+        {"Authorization": f"Bearer {assistant_users['token_a']}"}
+    )
+    return recommendation_api_client
 
 
 @pytest.fixture
@@ -174,17 +193,17 @@ def call_recommendation_evaluation(
 
 
 def test_recommendation_evaluation_returns_ranked_candidates(
-    recommendation_api_client,
+    authenticated_recommendation_api_client,
     recommendation_api_engine,
     recommendation_api_data,
 ):
     context_id = create_recommendation_context(
-        recommendation_api_client,
+        authenticated_recommendation_api_client,
         recommendation_api_engine,
     )
 
     response = call_recommendation_evaluation(
-        recommendation_api_client,
+        authenticated_recommendation_api_client,
         context_id,
         recommendation_api_data["requirement_id"],
     )
@@ -208,18 +227,18 @@ def test_recommendation_evaluation_returns_ranked_candidates(
 
 
 def test_recommendation_evaluation_requires_selected_question(
-    recommendation_api_client,
+    authenticated_recommendation_api_client,
     recommendation_api_engine,
     recommendation_api_data,
 ):
     context_id = create_recommendation_context(
-        recommendation_api_client,
+        authenticated_recommendation_api_client,
         recommendation_api_engine,
         question_id=None,
     )
 
     response = call_recommendation_evaluation(
-        recommendation_api_client,
+        authenticated_recommendation_api_client,
         context_id,
         recommendation_api_data["requirement_id"],
     )
@@ -228,16 +247,16 @@ def test_recommendation_evaluation_requires_selected_question(
 
 
 def test_recommendation_evaluation_rejects_unknown_requirement(
-    recommendation_api_client,
+    authenticated_recommendation_api_client,
     recommendation_api_engine,
 ):
     context_id = create_recommendation_context(
-        recommendation_api_client,
+        authenticated_recommendation_api_client,
         recommendation_api_engine,
     )
 
     response = call_recommendation_evaluation(
-        recommendation_api_client,
+        authenticated_recommendation_api_client,
         context_id,
         "unknown-staffing-requirement",
     )
@@ -247,18 +266,18 @@ def test_recommendation_evaluation_rejects_unknown_requirement(
 
 @pytest.mark.parametrize("limit", [0, -1, 26])
 def test_recommendation_evaluation_rejects_invalid_limit(
-    recommendation_api_client,
+    authenticated_recommendation_api_client,
     recommendation_api_engine,
     recommendation_api_data,
     limit,
 ):
     context_id = create_recommendation_context(
-        recommendation_api_client,
+        authenticated_recommendation_api_client,
         recommendation_api_engine,
     )
 
     response = call_recommendation_evaluation(
-        recommendation_api_client,
+        authenticated_recommendation_api_client,
         context_id,
         recommendation_api_data["requirement_id"],
         limit=limit,
@@ -309,12 +328,12 @@ def test_recommendation_evaluation_rejects_another_users_inquiry(
 
 
 def test_recommendation_evaluation_does_not_create_saved_recommendations(
-    recommendation_api_client,
+    authenticated_recommendation_api_client,
     recommendation_api_engine,
     recommendation_api_data,
 ):
     context_id = create_recommendation_context(
-        recommendation_api_client,
+        authenticated_recommendation_api_client,
         recommendation_api_engine,
     )
 
@@ -323,7 +342,7 @@ def test_recommendation_evaluation_does_not_create_saved_recommendations(
         before_ids = {item.recommendation_id for item in before}
 
     response = call_recommendation_evaluation(
-        recommendation_api_client,
+        authenticated_recommendation_api_client,
         context_id,
         recommendation_api_data["requirement_id"],
     )
@@ -338,12 +357,12 @@ def test_recommendation_evaluation_does_not_create_saved_recommendations(
 
 
 def test_recommendation_evaluation_preserves_existing_saved_recommendation(
-    recommendation_api_client,
+    authenticated_recommendation_api_client,
     recommendation_api_engine,
     recommendation_api_data,
 ):
     context_id = create_recommendation_context(
-        recommendation_api_client,
+        authenticated_recommendation_api_client,
         recommendation_api_engine,
     )
 
@@ -371,7 +390,7 @@ def test_recommendation_evaluation_preserves_existing_saved_recommendation(
         }
 
     response = call_recommendation_evaluation(
-        recommendation_api_client,
+        authenticated_recommendation_api_client,
         context_id,
         recommendation_api_data["requirement_id"],
     )
@@ -395,3 +414,18 @@ def test_recommendation_evaluation_preserves_existing_saved_recommendation(
         }
 
     assert after == before
+
+
+def test_recommendation_evaluation_rejects_anonymous_request(
+    recommendation_api_client,
+    recommendation_api_engine,
+):
+    context_id = create_recommendation_context(
+        recommendation_api_client,
+        recommendation_api_engine,
+    )
+    response = call_recommendation_evaluation(
+        recommendation_api_client,
+        context_id,
+    )
+    assert response.status_code == 401

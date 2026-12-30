@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useAuth } from '../auth/useAuth'
 import type { Employee } from '../types/employee'
 import type { EmployeeUtilization } from '../types/utilization'
 import {
@@ -16,6 +17,8 @@ function formatPercentage(value: number): string {
 }
 
 function EmployeesPage() {
+  const { hasPermission } = useAuth()
+  const canExportEmployees = hasPermission('employee.write')
   const [employees, setEmployees] = useState<Employee[]>([])
   const [selectedEmployeeId, setSelectedEmployeeId] = useState('')
   const [selectedEmployee, setSelectedEmployee] =
@@ -393,18 +396,20 @@ function EmployeesPage() {
             </div>
 
             <div className="employee-card-actions">
-              <button
-                type="button"
-                onClick={() => {
-                  void handleExportEmployees()
-                }}
-                disabled={exporting}
-                className="employee-export-button"
-              >
-                {exporting
-                  ? 'Exporting...'
-                  : 'Export CSV'}
-              </button>
+              {canExportEmployees && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleExportEmployees()
+                  }}
+                  disabled={exporting}
+                  className="employee-export-button"
+                >
+                  {exporting
+                    ? 'Exporting...'
+                    : 'Export CSV'}
+                </button>
+              )}
 
               <div className="employee-selector">
                 <label htmlFor="employee-select">

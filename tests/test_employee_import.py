@@ -475,3 +475,89 @@ def test_employee_import_is_all_or_nothing_for_validation_failure():
         assert invalid_employee is None
 
     clear_dependency_overrides()
+
+
+
+def test_employee_export_requires_authentication():
+    clear_dependency_overrides()
+
+    engine = create_test_database()
+
+    with Session(engine) as db:
+        def override_get_db():
+            yield db
+
+        app.dependency_overrides[get_db] = override_get_db
+
+        try:
+            client = TestClient(app)
+
+            response = client.get(
+                "/api/v1/employees/export"
+            )
+
+            assert response.status_code == 401
+        finally:
+            clear_dependency_overrides()
+
+
+def test_employee_export_rejects_user_without_write_permission():
+    engine = create_test_database()
+
+    with Session(engine) as db:
+        guest = configure_user_without_permission(
+            db,
+            user_id="user-export-guest",
+            username="export-guest",
+        )
+
+        apply_user_overrides(db, guest)
+
+        try:
+            client = TestClient(app)
+
+            response = client.get(
+                "/api/v1/employees/export"
+            )
+
+            assert response.status_code == 403
+            assert response.json()["detail"] == (
+                "Permission required: employee.write"
+            )
+        finally:
+            clear_dependency_overrides()
+
+
+def test_employee_export_allows_user_with_write_permission():
+    engine = create_test_database()
+
+    with Session(engine) as db:
+        admin = configure_user_with_permission(
+            db,
+            "employee.write",
+            user_id="user-export-admin",
+            username="export-admin",
+        )
+
+        apply_user_overrides(db, admin)
+
+        try:
+            client = TestClient(app)
+
+            response = client.get(
+                "/api/v1/employees/export"
+            )
+
+            assert response.status_code == 200
+            assert response.headers["content-type"].startswith(
+                "text/csv"
+            )
+            assert response.headers["content-disposition"] == (
+                'attachment; filename="workforceiq_employees_all.csv"'
+            )
+            assert response.headers["x-export-row-count"] == "0"
+            assert response.text.startswith(
+                "employee_code,name,email,"
+            )
+        finally:
+            clear_dependency_overrides()
